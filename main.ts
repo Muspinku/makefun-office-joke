@@ -39,6 +39,12 @@ function validateEntry(text: string): void {
   if (text !== text.trim()) {
     throw new Error('entry must not start or end with whitespace');
   }
+  // No doubled spaces inside the line: a double space is invisible in
+  // most editors but reads as a typo to the judge, and it inflates the
+  // character count for nothing.
+  if (/ {2,}/.test(text)) {
+    throw new Error('entry must not contain consecutive spaces');
+  }
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(text)) {
     throw new Error('entry must not contain control characters');
@@ -78,6 +84,17 @@ function verifyEntry(target: string, text: string): void {
   }
   if (written.toString('utf8') !== text) {
     throw new Error('entry.txt does not match the entry after writing');
+  }
+  // Explicit single-line check on the bytes on disk: split on LF and
+  // require exactly one segment, and reject any CR byte, so a stray
+  // newline or a Windows-style line ending cannot slip past the
+  // byte-length comparison above.
+  const decoded = written.toString('utf8');
+  if (decoded.split('\n').length !== 1) {
+    throw new Error('entry.txt must contain exactly one line');
+  }
+  if (written.includes(0x0d)) {
+    throw new Error('entry.txt must not contain a carriage return');
   }
 }
 
